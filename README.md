@@ -36,6 +36,8 @@ La recherche de virus connus utilise [ClamAV](https://www.clamav.net). Dans **Fi
 
 ### Mettre à jour
 
+MacPanel cherche une nouvelle version chaque jour et te propose de la télécharger. Tu peux le désactiver dans les réglages.
+
 Quitte MacPanel, puis remplace-la par celle du nouveau `.dmg`, ou récupère la nouvelle version du projet et relance `scripts/build.sh --install`. Avec le `.dmg`, ou sans certificat de signature Apple sur le Mac, macOS peut redemander l'accès complet au disque après chaque mise à jour.
 
 ### Désinstaller
@@ -70,4 +72,8 @@ GitHub lance alors les tests, construit le `.dmg` et crée la release ([release.
 - La suppression définitive est réservée aux caches et aux dossiers que les outils recréent. Le reste va à la corbeille.
 - Docker est nettoyé par ses propres commandes, sans jamais toucher aux volumes.
 - Un dossier de projet suivi par Git n'est jamais proposé.
-- Seuls le nom et la version des paquets quittent le Mac, vers [OSV.dev](https://osv.dev).
+- Seuls le nom et la version des paquets quittent le Mac, vers [OSV.dev](https://osv.dev). La recherche de mises à jour lit la dernière release sur GitHub, sans rien envoyer d'autre.
+
+## Licence
+
+[MIT](LICENSE)
