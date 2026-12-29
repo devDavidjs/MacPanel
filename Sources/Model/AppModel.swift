@@ -62,12 +62,57 @@ final class AppModel {
     let packages = PackagesStore()
     let threats = ThreatsStore()
     let startup = StartupStore()
+    let updates = UpdateStore()
     let hasFullDiskAccess = Access.hasFullDiskAccess
     @ObservationIgnored private let monitor = DiskMonitor()
 
     init() {
         Preference.registerDefaults()
         monitor.start(storage)
+        updates.start()
+    }
+}
+
+/// Cherche une nouvelle version de MacPanel une fois par jour, sauf si l'utilisateur l'a désactivé.
+@MainActor @Observable
+final class UpdateStore {
+    static let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    /// Version plus récente que celle-ci, gardée d'un lancement à l'autre.
+    private(set) var release: AppRelease?
+    private(set) var isChecking = false
+    private(set) var hasChecked = false
+    private(set) var error: String?
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    func start() {
+        guard task == nil else { return }
+        if let data = UserDefaults.standard.data(forKey: "latestRelease") { keep(try? JSONDecoder().decode(AppRelease.self, from: data)) }
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                let last = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast
+                // Une date dans le futur (horloge corrigée) ne doit pas bloquer la vérification.
+                if UserDefaults.standard.bool(forKey: Preference.checksUpdates), abs(last.timeIntervalSinceNow) > 86_400 { await self?.check() }
+                try? await Task.sleep(for: .seconds(3600), tolerance: .seconds(600))
+            }
+        }
+    }
+
+    func check() async {
+        guard !isChecking else { return }
+        isChecking = true
+        error = nil
+        defer { isChecking = false }
+        do {
+            let latest = try await UpdateClient().latest()
+            keep(latest)
+            hasChecked = true
+            UserDefaults.standard.set(Date.now, forKey: "lastUpdateCheck")
+            UserDefaults.standard.set(try latest.map { try JSONEncoder().encode($0) }, forKey: "latestRelease")
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func keep(_ latest: AppRelease?) {
+        release = latest.flatMap { UpdateClient.isNewer($0.version, than: Self.current) ? $0 : nil }
     }
 }
 

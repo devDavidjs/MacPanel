@@ -28,7 +28,7 @@ struct MacPanelApp: App {
             if !showsMenuBar, AppDelegate.mainWindow?.isVisible != true { NSApp.terminate(nil) }
         }
 
-        Settings { SettingsView().environment(\.locale, Locale(identifier: "fr_FR")) }
+        Settings { SettingsView().environment(model).environment(\.locale, Locale(identifier: "fr_FR")) }
     }
 }
 
@@ -111,7 +111,7 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 18) {
                 point("lock.open.fill", .blue, "Accès complet au disque", "Sans lui, macOS cache une partie de tes fichiers et l'analyse reste incomplète. Tu peux l'activer dans les Réglages.")
                 point("trash.fill", .teal, "Rien n'est supprimé sans ton accord", "Tu vois chaque élément avant, et tes fichiers personnels passent toujours par la corbeille.")
-                point("network", .brown, "Tout reste sur ton Mac", "Seule la vérification des paquets va en ligne : elle envoie leur nom et leur version à OSV.dev.")
+                point("network", .brown, "Tes fichiers restent sur ton Mac", "Seuls le nom et la version de tes paquets sont envoyés, à OSV.dev. MacPanel demande aussi à GitHub si une mise à jour existe.")
             }
             HStack {
                 Button("Ouvrir les Réglages") { SystemSettings.open(.fullDiskAccess) }
@@ -140,6 +140,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             MenuBarSettings()
+            UpdateSettings()
             Section {
                 TextField("Paquets privés", text: $privatePackages, prompt: Text("@monentreprise/, mon-paquet"))
             } footer: {

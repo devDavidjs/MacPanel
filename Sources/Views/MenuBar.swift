@@ -8,10 +8,11 @@ enum Preference {
     static let menuBarText = "showFreeSpace"
     static let lowDiskAlert = "lowDiskAlert"
     static let lowDiskThreshold = "lowDiskThresholdGB"
+    static let checksUpdates = "checksUpdates"
     static let section = "section"
 
     static func registerDefaults() {
-        UserDefaults.standard.register(defaults: [menuBar: true, menuBarText: true, lowDiskAlert: false, lowDiskThreshold: 15])
+        UserDefaults.standard.register(defaults: [menuBar: true, menuBarText: true, lowDiskAlert: false, lowDiskThreshold: 15, checksUpdates: true])
     }
     static var isMenuBarShown: Bool { UserDefaults.standard.bool(forKey: menuBar) }
     static var threshold: Int64 { Int64(UserDefaults.standard.integer(forKey: lowDiskThreshold)) * 1_000_000_000 }
@@ -116,6 +117,7 @@ struct MenuBarPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
+    @AppStorage(Preference.checksUpdates) private var checksUpdates = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -137,6 +139,14 @@ struct MenuBarPanel: View {
                 MenuRow(section: .projects, value: model.projects.hasScanned ? model.projects.size.sizeText : nil, action: open)
                 MenuRow(section: .packages, value: nil, action: open)
                 MenuRow(section: .threats, value: nil, action: open)
+            }
+            if checksUpdates, let release = model.updates.release {
+                HStack {
+                    Label("MacPanel \(release.version) est disponible", systemImage: "arrow.down.circle.fill")
+                    Spacer()
+                    Button("Télécharger") { dismiss(); NSWorkspace.shared.open(release.download) }
+                }
+                .padding(.horizontal, 8)
             }
             Divider()
             HStack {
@@ -187,6 +197,49 @@ private struct MenuRow: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
+    }
+}
+
+struct UpdateBanner: View {
+    let release: AppRelease
+    var body: some View {
+        HStack(spacing: 12) {
+            IconTile(symbol: "arrow.down.circle.fill", color: .blue, size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("MacPanel \(release.version) est disponible").font(.headline)
+                Text("Télécharge le fichier .dmg, quitte MacPanel, puis glisse la nouvelle version dans Applications.").font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Télécharger") { NSWorkspace.shared.open(release.download) }
+        }
+    }
+}
+
+struct UpdateSettings: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(Preference.checksUpdates) private var checksUpdates = true
+
+    var body: some View {
+        let updates = model.updates
+        Section {
+            Toggle("Chercher les mises à jour chaque jour", isOn: $checksUpdates)
+            LabeledContent("Version \(UpdateStore.current)") {
+                HStack {
+                    if updates.isChecking { ProgressView().controlSize(.small) } else if let error = updates.error {
+                        Text(error).foregroundStyle(.secondary)
+                    } else if let release = updates.release {
+                        Text("Version \(release.version) disponible").foregroundStyle(.secondary)
+                    } else if updates.hasChecked { Text("À jour").foregroundStyle(.secondary) }
+                    if let release = updates.release, !updates.isChecking {
+                        Button("Télécharger") { NSWorkspace.shared.open(release.download) }
+                    } else {
+                        Button("Rechercher") { Task { await updates.check() } }.disabled(updates.isChecking)
+                    }
+                }
+            }
+        } header: { Text("Mises à jour") } footer: {
+            Text("MacPanel demande à GitHub le numéro de la dernière version, sans rien envoyer sur toi ni sur tes fichiers.").foregroundStyle(.secondary)
+        }
     }
 }
 

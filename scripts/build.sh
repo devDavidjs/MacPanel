@@ -1,8 +1,9 @@
 #!/bin/sh
 # Construit dist/MacPanel.app. Avec --install, la place dans /Applications.
-# VERSION=1.2 remplace le numéro de version de project.yml.
+# La version vient de VERSION, sinon du dernier tag Git, sinon de project.yml.
 set -e
 cd "$(dirname "$0")/.."
+[ -n "$VERSION" ] || VERSION=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null | sed 's/^v//')
 xcodegen -q
 xcodebuild build -project MacPanel.xcodeproj -scheme MacPanel -configuration Release -derivedDataPath "${DERIVED:-build}/release" -quiet ${VERSION:+MARKETING_VERSION="$VERSION"}
 mkdir -p dist

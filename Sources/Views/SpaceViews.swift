@@ -93,9 +93,11 @@ struct StorageCard: View {
 struct OverviewView: View {
     @Binding var section: AppSection
     @Environment(AppModel.self) private var model
+    @AppStorage(Preference.checksUpdates) private var checksUpdates = true
 
     var body: some View {
         Form {
+            if checksUpdates, let release = model.updates.release { Section { UpdateBanner(release: release) } }
             if !model.hasFullDiskAccess { Section { AccessBanner() } }
             Section { StorageCard(store: model.storage) }
             Section("À récupérer") {

@@ -255,6 +255,25 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(rows[3].contains(";\"'@SUM(1)\";"))
     }
 
+    func testUpdates() async throws {
+        XCTAssertTrue(UpdateClient.isNewer("1.10", than: "1.9"))
+        XCTAssertTrue(UpdateClient.isNewer("1.0.1", than: "1.0"))
+        XCTAssertFalse(UpdateClient.isNewer("1.0.0", than: "1.0"))
+        XCTAssertFalse(UpdateClient.isNewer("1.9", than: "2.0"))
+        func client(_ status: Int, tag: String = "v1.2", link: String = "https://github.com/devDavidjs/MacPanel/releases/download/v1.2/MacPanel-1.2.dmg") -> UpdateClient {
+            let json = #"{"tag_name":"\#(tag)","assets":[{"name":"SHA256.txt","browser_download_url":"https://x"},{"name":"MacPanel-1.2.dmg","browser_download_url":"\#(link)"}]}"#
+            return UpdateClient(fetch: { (Data(json.utf8), HTTPURLResponse(url: $0.url!, statusCode: status, httpVersion: nil, headerFields: nil)!) })
+        }
+        let release = try await client(200).latest()
+        XCTAssertEqual(release?.version, "1.2")
+        XCTAssertEqual(release?.download.lastPathComponent, "MacPanel-1.2.dmg")
+        let none = try await client(404).latest()
+        XCTAssertNil(none)
+        for broken in [client(500), client(200, tag: "beta"), client(200, link: "https://exemple.fr/MacPanel-1.2.dmg")] {
+            do { _ = try await broken.latest(); XCTFail("une réponse douteuse ne doit pas proposer de téléchargement") } catch {}
+        }
+    }
+
     // MARK: Menaces
 
     func testDisguisedFiles() throws {
