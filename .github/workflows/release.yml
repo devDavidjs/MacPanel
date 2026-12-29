@@ -1,0 +1,22 @@
+# Un tag « v1.2 » lance les tests, construit le .dmg et publie la release.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  dmg:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: brew install xcodegen
+      - run: scripts/test.sh
+      - run: VERSION="${TAG#v}" scripts/dmg.sh
+      - run: |
+          (cd dist && shasum -a 256 *.dmg) > dist/SHA256.txt
+          gh release create "$TAG" dist/*.dmg dist/SHA256.txt --verify-tag --title "MacPanel ${TAG#v}" --notes-file .github/release.md

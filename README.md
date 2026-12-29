@@ -4,7 +4,17 @@ App macOS native (SwiftUI, macOS 26) pour gérer l'espace disque, nettoyer les c
 
 ## Installer
 
-Il faut un Mac sous macOS 26 ou plus récent, [Xcode](https://apps.apple.com/app/xcode/id497799835) (gratuit, à ouvrir une première fois pour terminer son installation) et [Homebrew](https://brew.sh/fr/).
+Il faut un Mac sous macOS 26 ou plus récent.
+
+### Avec le fichier .dmg
+
+1. Télécharge le `.dmg` de la [dernière version](https://github.com/devDavidjs/MacPanel/releases/latest), ouvre-le et glisse MacPanel dans **Applications**.
+2. Ouvre MacPanel depuis Applications. macOS la bloque, car elle n'est pas encore validée par Apple.
+3. Va dans **Réglages Système → Confidentialité et sécurité**, descends jusqu'au message sur MacPanel et clique sur **Ouvrir quand même**.
+
+### Depuis le code source
+
+Il faut aussi [Xcode](https://apps.apple.com/app/xcode/id497799835) (gratuit, à ouvrir une première fois pour terminer son installation) et [Homebrew](https://brew.sh/fr/).
 
 Dans le Terminal, depuis le dossier du projet :
 
@@ -26,7 +36,7 @@ La recherche de virus connus utilise [ClamAV](https://www.clamav.net). Dans **Fi
 
 ### Mettre à jour
 
-Récupère la nouvelle version du projet et relance `scripts/build.sh --install`. Sans certificat de signature Apple sur le Mac, macOS peut redemander l'accès complet au disque après chaque mise à jour.
+Quitte MacPanel, puis remplace-la par celle du nouveau `.dmg`, ou récupère la nouvelle version du projet et relance `scripts/build.sh --install`. Avec le `.dmg`, ou sans certificat de signature Apple sur le Mac, macOS peut redemander l'accès complet au disque après chaque mise à jour.
 
 ### Désinstaller
 
@@ -36,9 +46,17 @@ Désactive **Ouvrir à la connexion** dans les réglages, quitte MacPanel, puis 
 
     scripts/build.sh            # construit dist/MacPanel.app
     scripts/build.sh --install  # et la place dans /Applications
+    scripts/dmg.sh              # construit dist/MacPanel-<version>.dmg
     scripts/test.sh             # compile et lance les tests
 
 Le projet Xcode est généré depuis `project.yml`.
+
+### Publier une version
+
+    git tag v1.1
+    git push origin v1.1
+
+GitHub lance alors les tests, construit le `.dmg` et crée la release ([release.yml](.github/workflows/release.yml)). Le numéro de version de l'app vient du tag.
 
 ## Organisation
 

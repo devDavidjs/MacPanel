@@ -240,6 +240,21 @@ final class CoreTests: XCTestCase {
         do { _ = try await broken.check(inventory); XCTFail("une erreur réseau ne doit pas passer pour « aucun problème »") } catch {}
     }
 
+    func testFlawExport() {
+        let ref = PackageRef(ecosystem: .npm, name: "@s/b", version: "1.0.0")
+        let finding = PackageFinding(ref: ref, advisories: [
+            Advisory(id: "GHSA-1", summary: "Texte ; avec \"guillemets\"\net retour", risk: .high, fixedIn: "1.0.1"),
+            Advisory(id: "GHSA-2", summary: "=HYPERLINK(\"http://x\")", risk: .unknown, fixedIn: nil),
+        ], locations: [NSHomeDirectory() + "/p/b", "/a"])
+        let csv = FlawReport.csv([finding], suspicious: [SuspiciousPackage(name: "@SUM(1)", path: "/z", reason: "Script")])
+        let rows = csv.components(separatedBy: "\r\n")
+        XCTAssertTrue(csv.hasPrefix("\u{FEFF}\"Gravité\";"))
+        XCTAssertEqual(rows.count, 5)
+        XCTAssertEqual(rows[1], "\"Élevée\";\"npm\";\"@s/b\";\"1.0.0\";\"1.0.1\";\"GHSA-1\";\"Texte ; avec \"\"guillemets\"\"\net retour\";\"https://osv.dev/vulnerability/GHSA-1\";\"/a | ~/p/b\"")
+        XCTAssertTrue(rows[2].contains(";\"'=HYPERLINK("))
+        XCTAssertTrue(rows[3].contains(";\"'@SUM(1)\";"))
+    }
+
     // MARK: Menaces
 
     func testDisguisedFiles() throws {

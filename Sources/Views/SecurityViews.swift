@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension PackageRisk {
     var title: String {
@@ -35,8 +36,27 @@ struct PackagesView: View {
                            action: "Tout vérifier", onScan: store.scan)
             } else { results(store) }
         }
-        .toolbar { if store.hasScanned { RescanButton(isScanning: store.isScanning, action: store.scan) } }
+        .toolbar {
+            if store.hasScanned {
+                ToolbarItem {
+                    Button("Exporter en CSV…", systemImage: "square.and.arrow.up") { export(store) }
+                        .help("Enregistrer la liste des failles pour un tableur ou un assistant")
+                        .disabled(store.isScanning || (store.findings.isEmpty && store.suspicious.isEmpty))
+                }
+                RescanButton(isScanning: store.isScanning, action: store.scan)
+            }
+        }
         .task { if DebugOptions.autoscan, !store.hasScanned { store.scan() } }
+    }
+
+    private func export(_ store: PackagesStore) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.nameFieldStringValue = "Failles \(Date.now.formatted(.iso8601.year().month().day())).csv"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try Data(FlawReport.csv(store.findings, suspicious: store.suspicious).utf8).write(to: url, options: .atomic)
+        } catch { NSAlert(error: error).runModal() }
     }
 
     private func results(_ store: PackagesStore) -> some View {

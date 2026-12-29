@@ -1,13 +1,14 @@
 #!/bin/sh
 # Construit dist/MacPanel.app. Avec --install, la place dans /Applications.
+# VERSION=1.2 remplace le numéro de version de project.yml.
 set -e
 cd "$(dirname "$0")/.."
 xcodegen -q
-xcodebuild build -project MacPanel.xcodeproj -scheme MacPanel -configuration Release -derivedDataPath "${DERIVED:-build}/release" -quiet
+xcodebuild build -project MacPanel.xcodeproj -scheme MacPanel -configuration Release -derivedDataPath "${DERIVED:-build}/release" -quiet ${VERSION:+MARKETING_VERSION="$VERSION"}
 mkdir -p dist
 ditto "${DERIVED:-build}/release/Build/Products/Release/MacPanel.app" dist/MacPanel.app
 # Une signature stable évite de redonner l'accès complet au disque à chaque version.
-IDENTITY=$(security find-identity -v -p codesigning | awk '/Apple Development|Developer ID Application/ {print $2; exit}')
+[ -n "$IDENTITY" ] || IDENTITY=$(security find-identity -v -p codesigning | awk '/Apple Development|Developer ID Application/ {print $2; exit}')
 codesign --force --options runtime --timestamp=none --sign "${IDENTITY:--}" dist/MacPanel.app
 codesign --verify --strict dist/MacPanel.app
 echo "Prête : dist/MacPanel.app"
