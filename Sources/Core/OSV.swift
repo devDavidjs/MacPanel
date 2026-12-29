@@ -49,7 +49,7 @@ struct OSVClient: Sendable {
             let batch = Array(pending.prefix(Self.batchSize))
             pending.removeFirst(batch.count)
             let results = try await query(batch)
-            guard results.count == batch.count else { throw Failure(errorDescription: "Réponse incomplète d'OSV.dev") }
+            guard results.count == batch.count else { throw Failure(errorDescription: tr("Réponse incomplète d'OSV.dev")) }
             for (entry, result) in zip(batch, results) {
                 for vuln in result.vulns ?? [] { ids[entry.ref, default: []].insert(vuln.id) }
                 if let token = result.next_page_token, !token.isEmpty { pending.append((entry.ref, token)) }
@@ -120,14 +120,14 @@ struct OSVClient: Sendable {
     }
 
     private func send(_ request: URLRequest) async throws -> Data {
-        var last: Error = Failure(errorDescription: "OSV.dev ne répond pas")
+        var last: Error = Failure(errorDescription: tr("OSV.dev ne répond pas"))
         for attempt in 0..<3 {
             if attempt > 0 { try await Task.sleep(for: .seconds(attempt)) }
             do {
                 let (data, response) = try await fetch(request)
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                 if status == 200 { return data }
-                last = Failure(errorDescription: "OSV.dev a répondu avec l'erreur \(status)")
+                last = Failure(errorDescription: tr("OSV.dev a répondu avec l'erreur \(status)"))
                 if (400..<500).contains(status), status != 429 { break }
             } catch is CancellationError { throw CancellationError() } catch { last = error }
         }
@@ -156,7 +156,7 @@ struct OSVClient: Sendable {
         }
         fixes = fixes.filter { $0.compare(ref.version, options: .numeric) == .orderedDescending }
         fixes.sort { $0.compare($1, options: .numeric) == .orderedAscending }
-        let text = record?.summary ?? record?.details.map { String($0.prefix(140)) } ?? "Détails indisponibles"
+        let text = record?.summary ?? record?.details.map { String($0.prefix(140)) } ?? tr("Détails indisponibles")
         return Advisory(id: id, summary: text, risk: risk, fixedIn: isMalware ? nil : fixes.first)
     }
 }

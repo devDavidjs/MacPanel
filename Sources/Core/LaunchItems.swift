@@ -45,14 +45,14 @@ enum LaunchItems {
         if let found = ThreatScanner.suspiciousCommand(in: arguments.joined(separator: " ")) { return (found.title, .danger) }
         guard let program, program.hasPrefix("/") else { return (nil, .info) }
         if program.hasPrefix("/tmp/") || program.hasPrefix("/private/tmp/") || program.hasPrefix("/var/tmp/") || program.hasPrefix("/Users/Shared/") {
-            return ("Lance un programme depuis un dossier temporaire ou partagé", .danger)
+            return (tr("Lance un programme depuis un dossier temporaire ou partagé"), .danger)
         }
         if access(program, F_OK) != 0 {
             // Sans droits administrateur, certains dossiers sont illisibles : on ne conclut pas à tort.
-            return errno == EACCES ? (nil, .info) : ("Programme introuvable : reste d'une app désinstallée", .warning)
+            return errno == EACCES ? (nil, .info) : (tr("Programme introuvable : reste d'une app désinstallée"), .warning)
         }
         if program.split(separator: "/").dropLast().contains(where: { $0.hasPrefix(".") }), CodeSignature.check(program).status == .unsigned {
-            return ("Programme non signé dans un dossier caché", .warning)
+            return (tr("Programme non signé dans un dossier caché"), .warning)
         }
         return (nil, .info)
     }
@@ -67,7 +67,7 @@ enum LaunchItems {
 
     /// Renvoie un message d'erreur, ou `nil` si tout s'est bien passé.
     static func setEnabled(_ item: LaunchItem, _ enabled: Bool) async -> String? {
-        guard item.canToggle else { return "Modification réservée à un administrateur" }
+        guard item.canToggle else { return tr("Modification réservée à un administrateur") }
         let domain = "gui/\(getuid())"
         let output = await Shell.run("/bin/launchctl", [enabled ? "enable" : "disable", "\(domain)/\(item.label)"])
         guard output.status == 0 else { return output.text }

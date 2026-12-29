@@ -3,12 +3,12 @@ import SwiftUI
 extension StorageSlice.Kind {
     var title: String {
         switch self {
-        case .applications: "Apps"
-        case .development: "Développement"
-        case .documents: "Documents"
-        case .appData: "Données d'apps"
-        case .media: "Photos et médias"
-        case .other: "macOS et autres"
+        case .applications: tr("Apps")
+        case .development: tr("Développement")
+        case .documents: tr("Documents")
+        case .appData: tr("Données d'apps")
+        case .media: tr("Photos et médias")
+        case .other: tr("macOS et autres")
         }
     }
 
@@ -41,12 +41,12 @@ struct StorageCard: View {
                 if store.slices.isEmpty {
                     HStack(spacing: 8) {
                         if store.isScanning { ProgressView().controlSize(.small) }
-                        Text(store.isScanning ? "Calcul de la répartition…" : "\(volume.available.sizeText) disponibles").foregroundStyle(.secondary)
+                        Text(store.isScanning ? tr("Calcul de la répartition…") : tr("\(volume.available.sizeText) disponibles")).foregroundStyle(.secondary)
                     }
                 } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), alignment: .leading)], alignment: .leading, spacing: 8) {
                         ForEach(store.slices) { slice in legend(slice.kind.title, slice.bytes, slice.kind.color).opacity(hovered == nil || hovered == slice.kind ? 1 : 0.4) }
-                        legend("Disponible", volume.available, Color(nsColor: .quaternaryLabelColor)).opacity(hovered == nil ? 1 : 0.4)
+                        legend(tr("Disponible"), volume.available, Color(nsColor: .quaternaryLabelColor)).opacity(hovered == nil ? 1 : 0.4)
                     }
                 }
             } else {
@@ -101,14 +101,14 @@ struct OverviewView: View {
             if !model.hasFullDiskAccess { Section { AccessBanner() } }
             Section { StorageCard(store: model.storage) }
             Section("À récupérer") {
-                link(.cleanup, "Caches et fichiers temporaires", value(model.cleanup, model.cleanup.safeSize))
-                link(.projects, "Dépendances et builds de tes projets", model.projects.folders.isEmpty ? "Ajouter des dossiers" : value(model.projects, model.projects.size))
-                link(.large, "Fichiers de plus de 100 Mo", model.files.large.hasScanned ? model.files.large.files.reduce(0) { $0 + $1.size }.sizeText : "Analyser")
-                link(.duplicates, "Fichiers en plusieurs exemplaires", model.files.duplicates.hasScanned ? model.files.duplicates.wasted.sizeText : "Analyser")
+                link(.cleanup, tr("Caches et fichiers temporaires"), value(model.cleanup, model.cleanup.safeSize))
+                link(.projects, tr("Dépendances et builds de tes projets"), model.projects.folders.isEmpty ? tr("Ajouter des dossiers") : value(model.projects, model.projects.size))
+                link(.large, tr("Fichiers de plus de 100 Mo"), model.files.large.hasScanned ? model.files.large.files.reduce(0) { $0 + $1.size }.sizeText : tr("Analyser"))
+                link(.duplicates, tr("Fichiers en plusieurs exemplaires"), model.files.duplicates.hasScanned ? model.files.duplicates.wasted.sizeText : tr("Analyser"))
             }
             Section("Sécurité") {
-                link(.packages, "Paquets npm, Python, Rust et Ruby", packagesStatus)
-                link(.threats, "Fichiers, apps et protections", threatsStatus)
+                link(.packages, tr("Paquets npm, Python, Rust et Ruby"), packagesStatus)
+                link(.threats, tr("Fichiers, apps et protections"), threatsStatus)
             }
         }
         .formStyle(.grouped)
@@ -123,23 +123,23 @@ struct OverviewView: View {
     }
 
     private func value(_ store: ScanStore, _ bytes: Int64) -> String {
-        store.isScanning ? "Analyse…" : store.hasScanned ? bytes.sizeText : "Analyser"
+        store.isScanning ? tr("Analyse…") : store.hasScanned ? bytes.sizeText : tr("Analyser")
     }
 
     private var packagesStatus: String {
         let store = model.packages
-        if store.isScanning { return "Analyse…" }
-        guard store.hasScanned else { return "Vérifier" }
-        if store.error != nil { return "Vérification incomplète" }
+        if store.isScanning { return tr("Analyse…") }
+        guard store.hasScanned else { return tr("Vérifier") }
+        if store.error != nil { return tr("Vérification incomplète") }
         let alerts = store.malicious.count + store.suspicious.count
-        return alerts > 0 ? alerts.plural("alerte", "alertes") : "Aucun paquet infecté connu"
+        return alerts > 0 ? tr("\(alerts) alertes") : tr("Aucun paquet infecté connu")
     }
 
     private var threatsStatus: String {
         let store = model.threats
-        if store.isScanning { return "Analyse…" }
-        guard store.hasScanned else { return "Vérifier" }
-        return store.findings.isEmpty ? "Rien de suspect" : store.findings.count.plural("point à voir", "points à voir")
+        if store.isScanning { return tr("Analyse…") }
+        guard store.hasScanned else { return tr("Vérifier") }
+        return store.findings.isEmpty ? tr("Rien de suspect") : tr("\(store.findings.count) points à voir")
     }
 
     private func link(_ target: AppSection, _ detail: String, _ value: String) -> some View {
@@ -169,14 +169,14 @@ struct StorageView: View {
             Section { StorageCard(store: store) }
             Section {
                 if store.entries.isEmpty {
-                    HStack { if store.isListing { ProgressView().controlSize(.small) }; Text(store.isListing ? "Calcul des tailles…" : "Dossier vide").foregroundStyle(.secondary) }
+                    HStack { if store.isListing { ProgressView().controlSize(.small) }; Text(store.isListing ? tr("Calcul des tailles…") : tr("Dossier vide")).foregroundStyle(.secondary) }
                 }
                 ForEach(store.entries.prefix(200)) { row($0, largest: store.entries.first?.size ?? 1) }
             } header: {
                 HStack(spacing: 4) {
                     ForEach(Array(crumbs.enumerated()), id: \.element) { index, path in
                         if index > 0 { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary) }
-                        Button(path == Access.home ? "Dossier personnel" : path.lastPathComponent) { store.folder = path }
+                        Button(path == Access.home ? tr("Dossier personnel") : path.lastPathComponent) { store.folder = path }
                             .buttonStyle(.plain).foregroundStyle(path == store.folder ? .primary : .secondary)
                     }
                     Spacer()
@@ -224,7 +224,7 @@ struct StorageView: View {
             FileMenu(path: entry.path)
             Divider()
             Button("Mettre à la corbeille…", systemImage: "trash", role: .destructive) {
-                model.deletion.ask(DeletionRequest(title: "Mettre « \(entry.name) » à la corbeille ?", items: [DeletionItem(path: entry.path, size: entry.size)]) {
+                model.deletion.ask(DeletionRequest(title: tr("Mettre « \(entry.name) » à la corbeille ?"), items: [DeletionItem(path: entry.path, size: entry.size)]) {
                     model.storage.remove($0.removed)
                 })
             }
@@ -235,15 +235,15 @@ struct StorageView: View {
 extension CleanupCategory.ID {
     var title: String {
         switch self {
-        case .appCaches: "Caches des apps"
-        case .xcode: "Xcode et simulateurs"
-        case .packages: "Gestionnaires de paquets"
-        case .docker: "Docker"
-        case .temporary: "Fichiers temporaires"
-        case .logs: "Journaux"
-        case .installers: "Installeurs et téléchargements interrompus"
-        case .backups: "Sauvegardes d'appareils"
-        case .trash: "Corbeille"
+        case .appCaches: tr("Caches des apps")
+        case .xcode: tr("Xcode et simulateurs")
+        case .packages: tr("Gestionnaires de paquets")
+        case .docker: tr("Docker")
+        case .temporary: tr("Fichiers temporaires")
+        case .logs: tr("Journaux")
+        case .installers: tr("Installeurs et téléchargements interrompus")
+        case .backups: tr("Sauvegardes d'appareils")
+        case .trash: tr("Corbeille")
         }
     }
     var symbol: String {
@@ -293,8 +293,8 @@ struct CleanupView: View {
         let store = model.cleanup
         Group {
             if store.categories.isEmpty {
-                if store.isScanning { ScanProgress(title: "Recherche des fichiers inutiles…") } else if store.hasScanned {
-                    ScanPrompt(title: "Tout est propre", symbol: "sparkles", text: "Aucun cache ni fichier temporaire à supprimer.", onScan: store.scan)
+                if store.isScanning { ScanProgress(title: tr("Recherche des fichiers inutiles…")) } else if store.hasScanned {
+                    ScanPrompt(title: tr("Tout est propre"), symbol: "sparkles", text: tr("Aucun cache ni fichier temporaire à supprimer."), onScan: store.scan)
                 } else { Color.clear }
             } else {
                 Form {
@@ -305,7 +305,7 @@ struct CleanupView: View {
                 }
                 .formStyle(.grouped)
                 .safeAreaInset(edge: .bottom) {
-                    SelectionBar(count: store.selected.count, bytes: store.selected.reduce(0) { $0 + $1.size }, action: "Nettoyer…", onDelete: delete) {
+                    SelectionBar(count: store.selected.count, bytes: store.selected.reduce(0) { $0 + $1.size }, action: tr("Nettoyer…"), onDelete: delete) {
                         Button("Sélection sûre") { store.selection = Set(store.items.filter { $0.risk == .safe }.map(\.id)) }
                     }
                 }
@@ -320,7 +320,7 @@ struct CleanupView: View {
             ForEach(category.items) { item in
                 FileRow(title: item.title, detail: item.note, size: item.size, path: item.target.path,
                         isOn: Set.membership(item.id, get: { store.selection }, set: { store.selection = $0 })) {
-                    if item.risk == .review { Tag(text: "À vérifier", color: .orange) }
+                    if item.risk == .review { Tag(text: tr("À vérifier"), color: .orange) }
                 }
             }
         } label: {
@@ -338,7 +338,7 @@ struct CleanupView: View {
                 IconTile(symbol: category.id.symbol, color: category.id.color)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(category.id.title)
-                    Text(count == 0 ? category.items.count.plural("élément", "éléments") : "\(count.text) sur \(category.items.count.text) sélectionnés").font(.caption).foregroundStyle(.secondary)
+                    Text(count == 0 ? tr("\(category.items.count) éléments") : tr("\(count.text) sur \(category.items.count.text) sélectionnés")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Text(category.size.sizeText).foregroundStyle(.secondary).monospacedDigit()
@@ -349,7 +349,7 @@ struct CleanupView: View {
     }
 
     private func delete() {
-        model.deletion.ask(DeletionRequest(title: "Nettoyer ces fichiers ?", items: model.cleanup.selected.map(\.target), allowsPermanent: true) {
+        model.deletion.ask(DeletionRequest(title: tr("Nettoyer ces fichiers ?"), items: model.cleanup.selected.map(\.target), allowsPermanent: true) {
             model.cleanup.remove($0.removed)
             model.storage.refreshVolume()
         })
@@ -389,7 +389,7 @@ struct ProjectsView: View {
                     }
                     Section("Projets") {
                         if store.projects.isEmpty {
-                            HStack { if store.isScanning { ProgressView().controlSize(.small) }; Text(store.isScanning ? "Analyse des projets…" : "Aucun projet trouvé").foregroundStyle(.secondary) }
+                            HStack { if store.isScanning { ProgressView().controlSize(.small) }; Text(store.isScanning ? tr("Analyse des projets…") : tr("Aucun projet trouvé")).foregroundStyle(.secondary) }
                         }
                         ForEach(store.projects) { row($0, store) }
                     }
@@ -431,9 +431,9 @@ struct ProjectsView: View {
         } else {
             DisclosureGroup(isExpanded: Set.membership(project.id, get: { expanded }, set: { expanded = $0 })) {
                 ForEach(project.artifacts) { artifact in
-                    FileRow(title: artifact.relativePath, detail: artifact.isSafe ? nil : "Non ignoré par Git : vérifie que ce dossier se régénère", size: artifact.size,
+                    FileRow(title: artifact.relativePath, detail: artifact.isSafe ? nil : tr("Non ignoré par Git : vérifie que ce dossier se régénère"), size: artifact.size,
                             path: artifact.path, isOn: Set.membership(artifact.id, get: { store.selection }, set: { store.selection = $0 })) {
-                        if !artifact.isSafe { Tag(text: "À vérifier", color: .orange) }
+                        if !artifact.isSafe { Tag(text: tr("À vérifier"), color: .orange) }
                     }
                 }
             } label: {
@@ -458,7 +458,7 @@ struct ProjectsView: View {
 
     private func delete() {
         let items = model.projects.selected.map { DeletionItem(path: $0.path, size: $0.size, trashOnly: !$0.isSafe) }
-        model.deletion.ask(DeletionRequest(title: "Nettoyer ces projets ?", items: items, allowsPermanent: true) {
+        model.deletion.ask(DeletionRequest(title: tr("Nettoyer ces projets ?"), items: items, allowsPermanent: true) {
             model.projects.remove($0.removed)
             model.storage.refreshVolume()
         })
@@ -471,14 +471,14 @@ struct LargeFilesView: View {
     var body: some View {
         @Bindable var store = model.files.large
         Group {
-            if store.isScanning { ScanProgress(title: "Recherche des gros fichiers…", onCancel: store.cancel) } else if store.files.isEmpty {
-                ScanPrompt(title: store.hasScanned ? "Aucun gros fichier" : "Trouver les gros fichiers", symbol: "doc",
-                           text: "Dans tes dossiers personnels, hors Bibliothèque, photothèques et dépendances de projets.", onScan: store.scan)
+            if store.isScanning { ScanProgress(title: tr("Recherche des gros fichiers…"), onCancel: store.cancel) } else if store.files.isEmpty {
+                ScanPrompt(title: store.hasScanned ? tr("Aucun gros fichier") : tr("Trouver les gros fichiers"), symbol: "doc",
+                           text: tr("Dans tes dossiers personnels, hors Bibliothèque, photothèques et dépendances de projets."), onScan: store.scan)
             } else {
                 Form {
                     Section {
                         ForEach(store.files.prefix(300)) { file in
-                            FileRow(title: file.path.lastPathComponent, detail: "\(file.path.parentPath.tildePath) · utilisé \(file.lastUsed.relativeText)", size: file.size,
+                            FileRow(title: file.path.lastPathComponent, detail: tr("\(file.path.parentPath.tildePath) · utilisé \(file.lastUsed.relativeText)"), size: file.size,
                                     path: file.path, isOn: Set.membership(file.id, get: { store.selection }, set: { store.selection = $0 })) {
                                 Button("Afficher dans le Finder", systemImage: "magnifyingglass") { reveal(file.path) }.labelStyle(.iconOnly).buttonStyle(.borderless)
                             }
@@ -490,7 +490,7 @@ struct LargeFilesView: View {
                 .formStyle(.grouped)
                 .safeAreaInset(edge: .bottom) {
                     SelectionBar(count: store.selected.count, bytes: store.selected.reduce(0) { $0 + $1.size }, onDelete: {
-                        model.deletion.ask(DeletionRequest(title: "Mettre ces fichiers à la corbeille ?", items: store.selected.map { DeletionItem(path: $0.path, size: $0.size) }) { store.remove($0.removed) })
+                        model.deletion.ask(DeletionRequest(title: tr("Mettre ces fichiers à la corbeille ?"), items: store.selected.map { DeletionItem(path: $0.path, size: $0.size) }) { store.remove($0.removed) })
                     }) { EmptyView() }
                 }
             }
@@ -516,18 +516,18 @@ struct DuplicatesView: View {
         let store = model.files.duplicates
         Group {
             if store.isScanning {
-                ScanProgress(title: "Comparaison des fichiers…", value: store.progress > 0 ? store.progress : nil, onCancel: store.cancel)
+                ScanProgress(title: tr("Comparaison des fichiers…"), value: store.progress > 0 ? store.progress : nil, onCancel: store.cancel)
             } else if store.groups.isEmpty {
-                ScanPrompt(title: store.hasScanned ? "Aucun doublon" : "Trouver les doublons", symbol: "square.on.square",
-                           text: "MacPanel compare le contenu exact des fichiers de plus de 1 Mo, pas seulement leur nom.", onScan: store.scan)
+                ScanPrompt(title: store.hasScanned ? tr("Aucun doublon") : tr("Trouver les doublons"), symbol: "square.on.square",
+                           text: tr("MacPanel compare le contenu exact des fichiers de plus de 1 Mo, pas seulement leur nom."), onScan: store.scan)
             } else {
                 Form {
                     ForEach(store.groups.prefix(150)) { group in
                         Section {
                             ForEach(group.files) { file in
-                                FileRow(title: file.path.lastPathComponent, detail: "\(file.path.parentPath.tildePath) · modifié \(file.modified.relativeText)", size: file.size,
+                                FileRow(title: file.path.lastPathComponent, detail: tr("\(file.path.parentPath.tildePath) · modifié \(file.modified.relativeText)"), size: file.size,
                                         path: file.path, isOn: Binding(get: { store.selection.contains(file.id) }, set: { _ in store.toggle(file, in: group) })) {
-                                    if file == group.files.first { Tag(text: "Le plus ancien", color: .blue) }
+                                    if file == group.files.first { Tag(text: tr("Le plus ancien"), color: .blue) }
                                 }
                                 .disabled(!store.canSelect(file, in: group))
                             }
@@ -537,7 +537,7 @@ struct DuplicatesView: View {
                 .formStyle(.grouped)
                 .safeAreaInset(edge: .bottom) {
                     SelectionBar(count: store.selected.count, bytes: store.selected.reduce(0) { $0 + $1.size }, onDelete: {
-                        model.deletion.ask(DeletionRequest(title: "Mettre ces copies à la corbeille ?", items: store.selected.map { DeletionItem(path: $0.path, size: $0.size) }) { store.remove($0.removed) })
+                        model.deletion.ask(DeletionRequest(title: tr("Mettre ces copies à la corbeille ?"), items: store.selected.map { DeletionItem(path: $0.path, size: $0.size) }) { store.remove($0.removed) })
                     }) {
                         if store.selection.isEmpty { Button("Sélectionner les copies") { store.selectCopies() } } else { Button("Ne rien sélectionner") { store.clearSelection() } }
                     }
@@ -560,7 +560,7 @@ struct AppsView: View {
                         FileIcon(path: app.path, size: 32)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(app.name)
-                            Text([app.version.isEmpty ? nil : "Version \(app.version)", app.lastUsed.map { "ouverte \($0.relativeText)" }].compactMap(\.self).joined(separator: " · "))
+                            Text([app.version.isEmpty ? nil : tr("Version \(app.version)"), app.lastUsed.map { tr("ouverte \($0.relativeText)") }].compactMap(\.self).joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -582,7 +582,7 @@ struct AppsView: View {
         Task {
             let leftovers = await Task.detached { AppInventory.leftovers(bundleID: app.bundleID) }.value
             let items = [DeletionItem(path: app.path, size: app.size)] + leftovers
-            model.deletion.ask(DeletionRequest(title: "Désinstaller \(app.name) ?", items: items) { model.apps.remove($0.removed) })
+            model.deletion.ask(DeletionRequest(title: tr("Désinstaller \(app.name) ?"), items: items) { model.apps.remove($0.removed) })
         }
     }
 }

@@ -87,17 +87,17 @@ struct CleanupScanner: Sendable {
         case .docker: []
         case .temporary: FileManager.default.children(of: temporary)
             .filter { !$0.lastPathComponent.hasPrefix("com.apple.") }
-            .map { Candidate(path: $0, title: $0.lastPathComponent, note: "Inutilisé depuis plus de 3 jours", onlyIfStale: true) }
+            .map { Candidate(path: $0, title: $0.lastPathComponent, note: tr("Inutilisé depuis plus de 3 jours"), onlyIfStale: true) }
         case .logs: children("Library/Logs")
             .filter { !$0.lastPathComponent.hasPrefix("com.apple.") }
             .map { Candidate(path: $0, title: $0.lastPathComponent) }
         case .installers: installers()
         case .backups: skipped.contains(home + "/Library/Application Support/MobileSync") ? [] :
             children("Library/Application Support/MobileSync/Backup").map {
-                Candidate(path: $0, title: "Sauvegarde d'iPhone ou iPad", note: $0.lastPathComponent, risk: .review, trashOnly: true)
+                Candidate(path: $0, title: tr("Sauvegarde d'iPhone ou iPad"), note: $0.lastPathComponent, risk: .review, trashOnly: true)
             }
         case .trash: skipped.contains(home + "/.Trash") ? [] :
-            [Candidate(path: home + "/.Trash", title: "Contenu de la corbeille", note: "Suppression définitive", risk: .review, kind: .trash)]
+            [Candidate(path: home + "/.Trash", title: tr("Contenu de la corbeille"), note: tr("Suppression définitive"), risk: .review, kind: .trash)]
         }
     }
 
@@ -112,7 +112,7 @@ struct CleanupScanner: Sendable {
             let running = runningApps.contains { name == $0 || name.hasPrefix($0 + ".") }
             return Candidate(
                 path: path, title: appNames(name) ?? name,
-                note: running ? "App ouverte : ferme-la avant de vider son cache" : heavy.contains(name) ? "Sera retéléchargé au besoin" : nil,
+                note: running ? tr("App ouverte : ferme-la avant de vider son cache") : heavy.contains(name) ? tr("Sera retéléchargé au besoin") : nil,
                 risk: running || heavy.contains(name) ? .review : .safe
             )
         }
@@ -123,16 +123,16 @@ struct CleanupScanner: Sendable {
         var list = children("Library/Developer/Xcode/DerivedData").map { path in
             // « MonProjet-abcdefghijkl… » : on retire l'identifiant ajouté par Xcode.
             let name = path.lastPathComponent.replacing(/-[a-z]{28}$/, with: "")
-            return Candidate(path: path, title: "DerivedData · \(name)", note: "Recréé à la prochaine compilation")
+            return Candidate(path: path, title: "DerivedData · \(name)", note: tr("Recréé à la prochaine compilation"))
         }
         for platform in ["iOS", "watchOS", "tvOS"] {
             list += children("Library/Developer/Xcode/\(platform) DeviceSupport").map {
-                Candidate(path: $0, title: "Symboles \($0.lastPathComponent)", note: "Recopiés au prochain branchement de l'appareil")
+                Candidate(path: $0, title: tr("Symboles \($0.lastPathComponent)"), note: tr("Recopiés au prochain branchement de l'appareil"))
             }
         }
-        list += existing([Candidate(path: base + "/CoreSimulator/Caches", title: "Caches des simulateurs")])
+        list += existing([Candidate(path: base + "/CoreSimulator/Caches", title: tr("Caches des simulateurs"))])
         list += children("Library/Developer/Xcode/Archives").map {
-            Candidate(path: $0, title: "Archives du \($0.lastPathComponent)", note: "Utiles pour lire les rapports de crash des versions publiées", risk: .review, trashOnly: true)
+            Candidate(path: $0, title: tr("Archives du \($0.lastPathComponent)"), note: tr("Utiles pour lire les rapports de crash des versions publiées"), risk: .review, trashOnly: true)
         }
         list += children("Library/Developer/CoreSimulator/Devices").compactMap { path in
             guard let data = FileManager.default.contents(atPath: path + "/device.plist"),
@@ -140,29 +140,29 @@ struct CleanupScanner: Sendable {
                   let name = plist["name"] as? String, let udid = plist["UDID"] as? String else { return nil }
             let runtime = (plist["runtime"] as? String)?.components(separatedBy: "SimRuntime.").last?
                 .replacing("-", with: " ", maxReplacements: 1).replacing("-", with: ".") ?? ""
-            return Candidate(path: path, title: "Simulateur \(name)", note: "\(runtime) · ses apps et données seront effacées définitivement",
+            return Candidate(path: path, title: tr("Simulateur \(name)"), note: tr("\(runtime) · ses apps et données seront effacées définitivement"),
                              risk: .review, kind: .simulator(udid: udid))
         }
         return list
     }
 
     private func packages() -> [Candidate] {
-        func at(_ path: String, _ title: String, _ note: String? = "Retéléchargé au besoin", _ risk: CleanupRisk = .safe) -> Candidate {
+        func at(_ path: String, _ title: String, _ note: String? = tr("Retéléchargé au besoin"), _ risk: CleanupRisk = .safe) -> Candidate {
             Candidate(path: home.appendingPath(path), title: title, note: note, risk: risk)
         }
         var list = [
-            at(".npm/_cacache", "Cache npm"), at(".npm/_npx", "Paquets npx"), at(".npm/_logs", "Journaux npm", nil),
-            at("Library/pnpm/store", "Magasin pnpm", "Partagé par tes projets : il faudra peut-être relancer pnpm install", .review),
-            at(".bun/install/cache", "Cache Bun"), at(".gradle/caches", "Cache Gradle"), at(".nvm/.cache", "Cache nvm"),
-            at(".cargo/registry/cache", "Cache Cargo"), at(".cargo/registry/src", "Sources Cargo"), at(".cocoapods/repos", "Dépôts CocoaPods"),
+            at(".npm/_cacache", tr("Cache npm")), at(".npm/_npx", tr("Paquets npx")), at(".npm/_logs", tr("Journaux npm"), nil),
+            at("Library/pnpm/store", tr("Magasin pnpm"), tr("Partagé par tes projets : il faudra peut-être relancer pnpm install"), .review),
+            at(".bun/install/cache", tr("Cache Bun")), at(".gradle/caches", tr("Cache Gradle")), at(".nvm/.cache", tr("Cache nvm")),
+            at(".cargo/registry/cache", tr("Cache Cargo")), at(".cargo/registry/src", tr("Sources Cargo")), at(".cocoapods/repos", tr("Dépôts CocoaPods")),
         ]
         list += children(".expo").filter { $0.hasSuffix("-cache") }.map {
-            Candidate(path: $0, title: "Expo · \($0.lastPathComponent)", note: "Retéléchargé au besoin")
+            Candidate(path: $0, title: "Expo · \($0.lastPathComponent)", note: tr("Retéléchargé au besoin"))
         }
         let light: Set<String> = ["pip", "uv", "yarn", "node-gyp", "typescript", "go-build", "node", "pre-commit"]
         list += children(".cache").map {
             let safe = light.contains($0.lastPathComponent)
-            return Candidate(path: $0, title: "Cache · \($0.lastPathComponent)", note: safe ? "Retéléchargé au besoin" : "Vérifie que tu n'en as plus besoin", risk: safe ? .safe : .review)
+            return Candidate(path: $0, title: "Cache · \($0.lastPathComponent)", note: safe ? tr("Retéléchargé au besoin") : tr("Vérifie que tu n'en as plus besoin"), risk: safe ? .safe : .review)
         }
         return existing(list)
     }
@@ -175,7 +175,7 @@ struct CleanupScanner: Sendable {
             .map { Candidate(path: $0, title: $0.lastPathComponent, note: $0.parentPath.tildePath, risk: .review, trashOnly: true) }
         let unfinished = children("Downloads")
             .filter { partial.contains(($0 as NSString).pathExtension.lowercased()) }
-            .map { Candidate(path: $0, title: $0.lastPathComponent, note: "Téléchargement interrompu", risk: .review, trashOnly: true, onlyIfStale: true) }
+            .map { Candidate(path: $0, title: $0.lastPathComponent, note: tr("Téléchargement interrompu"), risk: .review, trashOnly: true, onlyIfStale: true) }
         return found + unfinished
     }
 }

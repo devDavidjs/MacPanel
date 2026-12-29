@@ -20,7 +20,7 @@ struct UpdateClient: Sendable {
         let (data, response) = try await fetch(request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { return nil }
-        guard status == 200 else { throw Failure(errorDescription: "GitHub a répondu avec l'erreur \(status)") }
+        guard status == 200 else { throw Failure(errorDescription: tr("GitHub a répondu avec l'erreur \(status)")) }
         return try Self.parse(data)
     }
 
@@ -36,7 +36,7 @@ struct UpdateClient: Sendable {
         guard version.wholeMatch(of: /\d+(?:\.\d+)*/) != nil,
               let link = record.assets.first(where: { $0.name.hasSuffix(".dmg") })?.browser_download_url,
               link.hasPrefix("https://github.com/\(repository)/releases/download/"), let url = URL(string: link) else {
-            throw Failure(errorDescription: "La dernière version publiée est illisible")
+            throw Failure(errorDescription: tr("La dernière version publiée est illisible"))
         }
         return AppRelease(version: version, download: url)
     }

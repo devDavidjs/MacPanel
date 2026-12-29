@@ -246,13 +246,37 @@ final class CoreTests: XCTestCase {
             Advisory(id: "GHSA-1", summary: "Texte ; avec \"guillemets\"\net retour", risk: .high, fixedIn: "1.0.1"),
             Advisory(id: "GHSA-2", summary: "=HYPERLINK(\"http://x\")", risk: .unknown, fixedIn: nil),
         ], locations: [NSHomeDirectory() + "/p/b", "/a"])
-        let csv = FlawReport.csv([finding], suspicious: [SuspiciousPackage(name: "@SUM(1)", path: "/z", reason: "Script")])
+        let csv = FlawReport.csv([finding], suspicious: [SuspiciousPackage(name: "@SUM(1)", path: "/z", reason: "Script")], separator: ";")
         let rows = csv.components(separatedBy: "\r\n")
         XCTAssertTrue(csv.hasPrefix("\u{FEFF}\"Gravité\";"))
         XCTAssertEqual(rows.count, 5)
         XCTAssertEqual(rows[1], "\"Élevée\";\"npm\";\"@s/b\";\"1.0.0\";\"1.0.1\";\"GHSA-1\";\"Texte ; avec \"\"guillemets\"\"\net retour\";\"https://osv.dev/vulnerability/GHSA-1\";\"/a | ~/p/b\"")
         XCTAssertTrue(rows[2].contains(";\"'=HYPERLINK("))
         XCTAssertTrue(rows[3].contains(";\"'@SUM(1)\";"))
+    }
+
+    /// Chaque texte a sa version anglaise et française, avec les mêmes variables.
+    func testTranslationsAreComplete() throws {
+        let resources = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Resources")
+        for name in ["Localizable", "InfoPlist"] {
+            let json = try JSONSerialization.jsonObject(with: Data(contentsOf: resources.appending(path: name + ".xcstrings"))) as? [String: Any]
+            let strings = try XCTUnwrap(json?["strings"] as? [String: [String: Any]])
+            XCTAssertFalse(strings.isEmpty)
+            func variables(_ text: String) -> [String] { text.matches(of: /%(?:lld|d|@)/).map { String($0.0) }.sorted() }
+            for (key, entry) in strings {
+                let languages = entry["localizations"] as? [String: [String: Any]] ?? [:]
+                for language in ["en", "fr"] {
+                    let plural = (languages[language]?["variations"] as? [String: [String: [String: Any]]])?["plural"]
+                    let forms = plural.map { Array($0.values) } ?? [languages[language] ?? [:]]
+                    if let plural { XCTAssertEqual(Set(plural.keys), ["one", "other"], key) }
+                    for form in forms {
+                        let value = (form["stringUnit"] as? [String: String])?["value"] ?? ""
+                        XCTAssertFalse(value.isEmpty, "« \(key) » n'est pas traduit (\(language))")
+                        if name == "Localizable" { XCTAssertEqual(variables(value), variables(key), "variables de « \(key) » (\(language))") }
+                    }
+                }
+            }
+        }
     }
 
     func testUpdates() async throws {

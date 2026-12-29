@@ -4,12 +4,12 @@ import UniformTypeIdentifiers
 extension PackageRisk {
     var title: String {
         switch self {
-        case .malicious: "Infectés"
-        case .critical: "Failles critiques"
-        case .high: "Failles élevées"
-        case .moderate: "Failles modérées"
-        case .low: "Failles faibles"
-        case .unknown: "Failles non classées"
+        case .malicious: tr("Infectés")
+        case .critical: tr("Failles critiques")
+        case .high: tr("Failles élevées")
+        case .moderate: tr("Failles modérées")
+        case .low: tr("Failles faibles")
+        case .unknown: tr("Failles non classées")
         }
     }
     var color: Color {
@@ -27,13 +27,13 @@ struct PackagesView: View {
         Group {
             if store.isScanning {
                 switch store.phase {
-                case .reading(let count): ScanProgress(title: "Lecture des paquets…", detail: "\(count.text) paquets installés lus", onCancel: store.cancel)
-                case .checking(let value): ScanProgress(title: "Vérification de \(store.packageCount.text) versions…", value: value, onCancel: store.cancel)
+                case .reading(let count): ScanProgress(title: tr("Lecture des paquets…"), detail: tr("\(count.text) paquets installés lus"), onCancel: store.cancel)
+                case .checking(let value): ScanProgress(title: tr("Vérification de \(store.packageCount.text) versions…"), value: value, onCancel: store.cancel)
                 }
             } else if !store.hasScanned {
-                ScanPrompt(title: "Vérifier tes paquets", symbol: "shippingbox",
-                           text: "MacPanel cherche tous les paquets npm, Python, Rust et Ruby de ton Mac et les compare à la base publique OSV.dev. Seuls leur nom et leur version sont envoyés. Tu peux exclure des paquets privés dans les réglages (⌘,).",
-                           action: "Tout vérifier", onScan: store.scan)
+                ScanPrompt(title: tr("Vérifier tes paquets"), symbol: "shippingbox",
+                           text: tr("MacPanel cherche tous les paquets npm, Python, Rust et Ruby de ton Mac et les compare à la base publique OSV.dev. Seuls leur nom et leur version sont envoyés. Tu peux exclure des paquets privés dans les réglages (⌘,)."),
+                           action: tr("Tout vérifier"), onScan: store.scan)
             } else { results(store) }
         }
         .toolbar {
@@ -52,7 +52,7 @@ struct PackagesView: View {
     private func export(_ store: PackagesStore) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.commaSeparatedText]
-        panel.nameFieldStringValue = "Failles \(Date.now.formatted(.iso8601.year().month().day())).csv"
+        panel.nameFieldStringValue = tr("Failles") + " \(Date.now.formatted(.iso8601.year().month().day())).csv"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try Data(FlawReport.csv(store.findings, suspicious: store.suspicious).utf8).write(to: url, options: .atomic)
@@ -80,7 +80,7 @@ struct PackagesView: View {
                                 IconTile(symbol: risk.symbol, color: risk.color)
                                 Text(risk.title)
                                 Spacer()
-                                Text(findings.count.plural("paquet", "paquets")).foregroundStyle(.secondary)
+                                Text(tr("\(findings.count) paquets")).foregroundStyle(.secondary)
                             }
                         }
                     }
@@ -92,13 +92,13 @@ struct PackagesView: View {
 
     @ViewBuilder private func summary(_ store: PackagesStore) -> some View {
         if let error = store.error {
-            StatusRow(symbol: "wifi.exclamationmark", color: .orange, title: "Vérification impossible", text: "\(error) Les paquets n'ont pas pu être comparés à la base : relance l'analyse.")
+            StatusRow(symbol: "wifi.exclamationmark", color: .orange, title: tr("Vérification impossible"), text: tr("\(error) Les paquets n'ont pas pu être comparés à la base : relance l'analyse."))
         } else if !store.malicious.isEmpty {
-            StatusRow(symbol: "xmark.shield.fill", color: .red, title: store.malicious.count.plural("paquet infecté", "paquets infectés"),
-                      text: "Supprime-les, puis change les mots de passe et clés d'accès utilisés sur ce Mac (npm, GitHub, cloud).")
+            StatusRow(symbol: "xmark.shield.fill", color: .red, title: tr("\(store.malicious.count) paquets infectés"),
+                      text: tr("Supprime-les, puis change les mots de passe et clés d'accès utilisés sur ce Mac (npm, GitHub, cloud)."))
         } else {
-            StatusRow(symbol: "checkmark.shield.fill", color: .green, title: "Aucun paquet infecté connu",
-                      text: "\(store.packageCount.text) versions vérifiées. " + (store.findings.isEmpty ? "Aucune faille connue." : "\(store.findings.count.plural("paquet a", "paquets ont")) une faille connue : une mise à jour suffit le plus souvent."))
+            StatusRow(symbol: "checkmark.shield.fill", color: .green, title: tr("Aucun paquet infecté connu"),
+                      text: tr("\(store.packageCount) versions vérifiées.") + " " + (store.findings.isEmpty ? tr("Aucune faille connue.") : tr("\(store.findings.count) paquets ont une faille connue : une mise à jour suffit le plus souvent.")))
         }
     }
 }
@@ -128,7 +128,7 @@ struct PackageRow: View {
                     Text(finding.ref.name).fontWeight(.medium)
                     Text(finding.ref.version).foregroundStyle(.secondary)
                     Spacer()
-                    Text(finding.locations.count.plural("emplacement", "emplacements")).font(.caption).foregroundStyle(.secondary)
+                    Text(tr("\(finding.locations.count) emplacements")).font(.caption).foregroundStyle(.secondary)
                 }
                 if let fixed { Text("Corrigé dans la version \(fixed)").font(.caption).foregroundStyle(.secondary) }
             }
@@ -201,7 +201,7 @@ struct ThreatsView: View {
                     LabeledContent {
                         switch protection.isOn {
                         case true?: Label("Activé", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                        case false?: Button("Activer…") { SystemSettings.open(protection.name == "Coupe-feu" ? .firewall : .privacy) }
+                        case false?: Button("Activer…") { SystemSettings.open(protection.id == .firewall ? .firewall : .privacy) }
                         case nil: Text("Inconnu").foregroundStyle(.secondary)
                         }
                     } label: {
@@ -227,7 +227,7 @@ struct ThreatsView: View {
                 ProgressView().controlSize(.small).frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Vérification en cours…").font(.title3.bold())
-                    Text("\(store.fileCount.plural("fichier", "fichiers")) · \(store.appCount.plural("app", "apps"))").foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(tr("\(store.fileCount) fichiers")) · \(tr("\(store.appCount) apps"))").foregroundStyle(.secondary).monospacedDigit()
                     Text(store.currentPath.tildePath).font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
                 }
                 Spacer()
@@ -235,18 +235,18 @@ struct ThreatsView: View {
             }
         } else if store.hasScanned {
             let dangers = store.findings.count { $0.level == .danger }
-            let counts = "\(store.fileCount.plural("fichier vérifié", "fichiers vérifiés")) et \(store.appCount.plural("app vérifiée", "apps vérifiées"))."
+            let counts = tr("\(tr("\(store.fileCount) fichiers vérifiés")) et \(tr("\(store.appCount) apps vérifiées")).")
             if dangers > 0 {
-                StatusRow(symbol: "xmark.shield.fill", color: .red, title: dangers.plural("élément dangereux", "éléments dangereux"), text: counts)
+                StatusRow(symbol: "xmark.shield.fill", color: .red, title: tr("\(dangers) éléments dangereux"), text: counts)
             } else if !store.findings.isEmpty {
-                StatusRow(symbol: "exclamationmark.triangle.fill", color: .orange, title: store.findings.count.plural("point à voir", "points à voir"), text: counts)
+                StatusRow(symbol: "exclamationmark.triangle.fill", color: .orange, title: tr("\(store.findings.count) points à voir"), text: counts)
             } else {
-                StatusRow(symbol: "checkmark.shield.fill", color: .green, title: "Rien de suspect", text: counts)
+                StatusRow(symbol: "checkmark.shield.fill", color: .green, title: tr("Rien de suspect"), text: counts)
             }
         } else {
             HStack {
-                StatusRow(symbol: "shield.fill", color: .gray, title: "Vérifier tous tes fichiers",
-                          text: "Programmes déguisés en documents, scripts dangereux, apps modifiées ou sans développeur identifié, éléments cachés au démarrage.")
+                StatusRow(symbol: "shield.fill", color: .gray, title: tr("Vérifier tous tes fichiers"),
+                          text: tr("Programmes déguisés en documents, scripts dangereux, apps modifiées ou sans développeur identifié, éléments cachés au démarrage."))
                 Spacer()
                 Button("Tout vérifier", action: store.scan).buttonStyle(.borderedProminent).controlSize(.large)
             }
@@ -257,7 +257,7 @@ struct ThreatsView: View {
 
     private func delete(_ finding: ThreatFinding) {
         let size = DiskWalker.measure(finding.path).bytes
-        model.deletion.ask(DeletionRequest(title: "Mettre « \(finding.path.lastPathComponent) » à la corbeille ?", items: [DeletionItem(path: finding.path, size: size)]) {
+        model.deletion.ask(DeletionRequest(title: tr("Mettre « \(finding.path.lastPathComponent) » à la corbeille ?"), items: [DeletionItem(path: finding.path, size: size)]) {
             model.threats.remove($0.removed)
         })
     }
@@ -287,7 +287,7 @@ struct ClamSection: View {
                         }
                     } else {
                         ProgressView().controlSize(.small)
-                        Text(store.isUpdating ? "Mise à jour de la base de virus…" : "Préparation de la liste des fichiers…")
+                        Text(store.isUpdating ? tr("Mise à jour de la base de virus…") : tr("Préparation de la liste des fichiers…"))
                         Spacer()
                     }
                     Button("Arrêter", action: store.cancel)
@@ -300,15 +300,15 @@ struct ClamSection: View {
                     }
                     .fixedSize()
                 } label: {
-                    Text(store.error != nil ? "Recherche interrompue" : store.hasScanned ? (store.infected.isEmpty ? "Aucun virus connu" : store.infected.count.plural("fichier infecté", "fichiers infectés")) : "ClamAV est prêt")
+                    Text(store.error != nil ? tr("Recherche interrompue") : store.hasScanned ? (store.infected.isEmpty ? tr("Aucun virus connu") : tr("\(store.infected.count) fichiers infectés")) : tr("ClamAV est prêt"))
                     if let error = store.error { Text(error) } else if store.hasScanned {
-                        Text(store.scanned.plural("fichier vérifié", "fichiers vérifiés") + (store.unreadable > 0 ? " · \(store.unreadable.plural("illisible", "illisibles"))" : ""))
+                        Text(tr("\(store.scanned) fichiers vérifiés") + (store.unreadable > 0 ? tr(" · \(tr("\(store.unreadable) illisibles"))") : ""))
                     }
                 }
             }
             ForEach(store.infected) { finding in
                 FindingRow(level: .danger, title: finding.title, text: finding.explanation, path: finding.path) {
-                    model.deletion.ask(DeletionRequest(title: "Mettre ce fichier à la corbeille ?", items: [DeletionItem(path: finding.path, size: DiskWalker.measure(finding.path).bytes)]) { store.remove($0.removed) })
+                    model.deletion.ask(DeletionRequest(title: tr("Mettre ce fichier à la corbeille ?"), items: [DeletionItem(path: finding.path, size: DiskWalker.measure(finding.path).bytes)]) { store.remove($0.removed) })
                 }
             }
         } header: { Text("Antivirus") } footer: {
@@ -323,9 +323,9 @@ struct StartupView: View {
     var body: some View {
         @Bindable var store = model.startup
         Form {
-            group("Pour ton compte", store.items.filter { $0.scope == .user })
-            group("Pour tous les utilisateurs", store.items.filter { $0.scope == .allUsers })
-            group("Services système", store.items.filter { $0.scope == .system }, footer: "Leur modification demande un mot de passe administrateur : passe par les Réglages Système.")
+            group(tr("Pour ton compte"), store.items.filter { $0.scope == .user })
+            group(tr("Pour tous les utilisateurs"), store.items.filter { $0.scope == .allUsers })
+            group(tr("Services système"), store.items.filter { $0.scope == .system }, footer: tr("Leur modification demande un mot de passe administrateur : passe par les Réglages Système."))
             Section {
                 LabeledContent {
                     Button("Ouvrir les Réglages") { SystemSettings.open(.loginItems) }
@@ -358,7 +358,7 @@ struct StartupView: View {
                         if item.canToggle {
                             Toggle("Activer \(item.label)", isOn: Binding(get: { item.isEnabled }, set: { model.startup.setEnabled(item, $0) })).toggleStyle(.switch).labelsHidden()
                         } else {
-                            Text(item.isEnabled ? "Actif" : "Inactif").foregroundStyle(.secondary)
+                            Text(item.isEnabled ? tr("Actif") : tr("Inactif")).foregroundStyle(.secondary)
                         }
                     }
                     .contextMenu {
@@ -366,7 +366,7 @@ struct StartupView: View {
                         if item.scope == .user {
                             Divider()
                             Button("Mettre à la corbeille…", systemImage: "trash", role: .destructive) {
-                                model.deletion.ask(DeletionRequest(title: "Supprimer « \(item.label) » ?", items: [DeletionItem(path: item.path, size: 0)]) { model.startup.remove($0.removed) })
+                                model.deletion.ask(DeletionRequest(title: tr("Supprimer « \(item.label) » ?"), items: [DeletionItem(path: item.path, size: 0)]) { model.startup.remove($0.removed) })
                             }
                         }
                     }

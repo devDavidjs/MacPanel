@@ -73,7 +73,7 @@ enum PackageScanner {
                     for ref in LockfileParser.parse(name: name, text: text) { inventory.add(ref, at: entry.path) }
                 }
             } else if name == "shai-hulud-workflow.yml" || name == "shai-hulud.yaml" {
-                inventory.suspicious.append(.init(name: name, path: entry.path, reason: "Fichier laissé par le ver npm « Shai-Hulud »"))
+                inventory.suspicious.append(.init(name: name, path: entry.path, reason: tr("Fichier laissé par le ver npm « Shai-Hulud »")))
             }
             return .proceed
         }
@@ -99,7 +99,7 @@ enum PackageScanner {
             inventory.suspicious.append(.init(name: "\(name) \(version)", path: directory, reason: reason))
         }
         for file in ["setup_bun.js", "bun_environment.js"] where FileManager.default.fileExists(atPath: directory.appendingPath(file)) {
-            inventory.suspicious.append(.init(name: "\(name) \(version)", path: directory, reason: "Contient \(file), signature du ver npm « Shai-Hulud »"))
+            inventory.suspicious.append(.init(name: "\(name) \(version)", path: directory, reason: tr("Contient \(file), signature du ver npm « Shai-Hulud »")))
         }
     }
 
@@ -108,14 +108,14 @@ enum PackageScanner {
         for hook in ["preinstall", "install", "postinstall"] {
             guard let command = scripts[hook] else { continue }
             let checks: [(Regex<Substring>, String)] = [
-                (/(?i)\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b/, "télécharge et exécute un script"),
-                (/(?i)\bbase64\b\s+(?:-d|-D|--decode)/, "décode du code masqué"),
-                (/(?i)\beval\s*\(|\beval\s+["$]/, "évalue du code dynamique"),
-                (/(?i)(?:webhook\.site|pastebin\.com|discord(?:app)?\.com\/api\/webhooks)/, "contacte un service utilisé pour exfiltrer des données"),
-                (/^node\s+(?:\.\/)?bundle\.js$/, "lance bundle.js, comme le ver npm « Shai-Hulud »"),
+                (/(?i)\b(?:curl|wget)\b[^|;&]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b/, tr("télécharge et exécute un script")),
+                (/(?i)\bbase64\b\s+(?:-d|-D|--decode)/, tr("décode du code masqué")),
+                (/(?i)\beval\s*\(|\beval\s+["$]/, tr("évalue du code dynamique")),
+                (/(?i)(?:webhook\.site|pastebin\.com|discord(?:app)?\.com\/api\/webhooks)/, tr("contacte un service utilisé pour exfiltrer des données")),
+                (/^node\s+(?:\.\/)?bundle\.js$/, tr("lance bundle.js, comme le ver npm « Shai-Hulud »")),
             ]
             for (pattern, meaning) in checks where command.contains(pattern) {
-                return "Le script \(hook) \(meaning)"
+                return tr("Le script \(hook) \(meaning)")
             }
         }
         return nil

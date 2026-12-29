@@ -8,16 +8,16 @@ struct Docker: Sendable {
 
         var title: String {
             switch self {
-            case .buildCache: "Docker · cache de build"
-            case .images: "Docker · images inutilisées"
-            case .containers: "Docker · conteneurs arrêtés"
+            case .buildCache: tr("Docker · cache de build")
+            case .images: tr("Docker · images inutilisées")
+            case .containers: tr("Docker · conteneurs arrêtés")
             }
         }
         var note: String {
             switch self {
-            case .buildCache: "Recréé au prochain build · suppression définitive"
-            case .images: "À retélécharger ou à reconstruire · suppression définitive"
-            case .containers: "Leurs fichiers internes seront perdus · suppression définitive"
+            case .buildCache: tr("Recréé au prochain build · suppression définitive")
+            case .images: tr("À retélécharger ou à reconstruire · suppression définitive")
+            case .containers: tr("Leurs fichiers internes seront perdus · suppression définitive")
             }
         }
         var command: [String] {
@@ -42,7 +42,7 @@ struct Docker: Sendable {
 
     /// Renvoie un message d'erreur, ou `nil` si tout s'est bien passé.
     func prune(_ target: Target) async -> String? {
-        guard let executable else { return "Docker est introuvable" }
+        guard let executable else { return tr("Docker est introuvable") }
         let output = await Shell.run(executable, target.command, timeout: 600)
         return output.status == 0 ? nil : output.text.trimmingCharacters(in: .whitespacesAndNewlines)
     }

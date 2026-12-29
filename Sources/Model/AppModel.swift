@@ -8,16 +8,16 @@ enum AppSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .overview: "Vue d'ensemble"
-        case .storage: "Stockage"
-        case .cleanup: "Nettoyage"
-        case .projects: "Projets"
-        case .large: "Gros fichiers"
-        case .duplicates: "Doublons"
-        case .apps: "Apps"
-        case .packages: "Paquets"
-        case .threats: "Fichiers et apps"
-        case .startup: "Démarrage"
+        case .overview: tr("Vue d'ensemble")
+        case .storage: tr("Stockage")
+        case .cleanup: tr("Nettoyage")
+        case .projects: tr("Projets")
+        case .large: tr("Gros fichiers")
+        case .duplicates: tr("Doublons")
+        case .apps: tr("Apps")
+        case .packages: tr("Paquets")
+        case .threats: tr("Fichiers et apps")
+        case .startup: tr("Démarrage")
         }
     }
 
@@ -178,7 +178,7 @@ final class DeletionCenter {
             request.onFinish(report)
             guard !report.removed.isEmpty else { return }
             let trashed = request.items.contains { report.removed.contains($0.path) && $0.kind == .path && (!permanently || $0.trashOnly) }
-            notice = trashed ? "\(report.bytes.sizeText) traités. Vide la corbeille pour récupérer l'espace." : "\(report.bytes.sizeText) libérés"
+            notice = trashed ? tr("\(report.bytes.sizeText) traités. Vide la corbeille pour récupérer l'espace.") : tr("\(report.bytes.sizeText) libérés")
         }
     }
 }
@@ -469,7 +469,7 @@ final class ThreatsStore: ScanStore {
             self?.add(profiles)
             for item in await LaunchItems.load() {
                 if let issue = item.issue {
-                    self?.add([ThreatFinding(level: item.issueLevel, title: issue, explanation: "Élément lancé au démarrage : \(item.label)", path: item.path)])
+                    self?.add([ThreatFinding(level: item.issueLevel, title: issue, explanation: tr("Élément lancé au démarrage : \(item.label)"), path: item.path)])
                 }
             }
             for await event in ThreatScanner.scanFiles(ThreatScanner.defaultUnits()) {
@@ -557,24 +557,21 @@ final class StartupStore: ScanStore {
 
 // MARK: Format
 
-private let french = Locale(identifier: "fr_FR")
-
 extension Int64 {
-    var sizeText: String { formatted(.byteCount(style: .file, spellsOutZero: false).locale(french)) }
+    var sizeText: String { formatted(.byteCount(style: .file, spellsOutZero: false)) }
 }
 
 extension Int64 {
     /// Sans décimale, pour la barre des menus.
     var roundedSizeText: String {
-        self >= 1_000_000_000 ? "\((Double(self) / 1e9).formatted(.number.precision(.fractionLength(0)).locale(french))) Go" : sizeText
+        self >= 1_000_000_000 ? tr("\((Double(self) / 1e9).formatted(.number.precision(.fractionLength(0)))) Go") : sizeText
     }
 }
 
 extension Int {
-    var text: String { formatted(.number.locale(french)) }
-    func plural(_ one: String, _ many: String) -> String { "\(text) \(self < 2 ? one : many)" }
+    var text: String { formatted(.number) }
 }
 
 extension Date {
-    var relativeText: String { formatted(.relative(presentation: .named).locale(french)) }
+    var relativeText: String { formatted(.relative(presentation: .named)) }
 }

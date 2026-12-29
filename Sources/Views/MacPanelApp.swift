@@ -10,7 +10,6 @@ struct MacPanelApp: App {
         Window("MacPanel", id: "main") {
             ContentView()
                 .environment(model)
-                .environment(\.locale, Locale(identifier: "fr_FR"))
         }
         .defaultSize(width: 980, height: 700)
         .windowToolbarStyle(.unified)
@@ -18,7 +17,6 @@ struct MacPanelApp: App {
         MenuBarExtra(isInserted: $showsMenuBar) {
             MenuBarPanel()
                 .environment(model)
-                .environment(\.locale, Locale(identifier: "fr_FR"))
         } label: {
             MenuBarLabel(storage: model.storage)
         }
@@ -28,7 +26,7 @@ struct MacPanelApp: App {
             if !showsMenuBar, AppDelegate.mainWindow?.isVisible != true { NSApp.terminate(nil) }
         }
 
-        Settings { SettingsView().environment(model).environment(\.locale, Locale(identifier: "fr_FR")) }
+        Settings { SettingsView().environment(model) }
     }
 }
 
@@ -63,7 +61,7 @@ struct ContentView: View {
             Button("OK") {}
         } message: {
             Text(deletion.failures.prefix(5).map { "\($0.path.lastPathComponent) : \($0.reason)" }.joined(separator: "\n")
-                + (deletion.failures.count > 5 ? "\n… et \(deletion.failures.count - 5) de plus" : ""))
+                + (deletion.failures.count > 5 ? "\n" + tr("… et \(deletion.failures.count - 5) de plus") : ""))
         }
     }
 
@@ -109,9 +107,9 @@ struct WelcomeView: View {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 88, height: 88)
             Text("Bienvenue dans MacPanel").font(.largeTitle.bold())
             VStack(alignment: .leading, spacing: 18) {
-                point("lock.open.fill", .blue, "Accès complet au disque", "Sans lui, macOS cache une partie de tes fichiers et l'analyse reste incomplète. Tu peux l'activer dans les Réglages.")
-                point("trash.fill", .teal, "Rien n'est supprimé sans ton accord", "Tu vois chaque élément avant, et tes fichiers personnels passent toujours par la corbeille.")
-                point("network", .brown, "Tes fichiers restent sur ton Mac", "Seuls le nom et la version de tes paquets sont envoyés, à OSV.dev. MacPanel demande aussi à GitHub si une mise à jour existe.")
+                point("lock.open.fill", .blue, tr("Accès complet au disque"), tr("Sans lui, macOS cache une partie de tes fichiers et l'analyse reste incomplète. Tu peux l'activer dans les Réglages."))
+                point("trash.fill", .teal, tr("Rien n'est supprimé sans ton accord"), tr("Tu vois chaque élément avant, et tes fichiers personnels passent toujours par la corbeille."))
+                point("network", .brown, tr("Tes fichiers restent sur ton Mac"), tr("Seuls le nom et la version de tes paquets sont envoyés, à OSV.dev. MacPanel demande aussi à GitHub si une mise à jour existe."))
             }
             HStack {
                 Button("Ouvrir les Réglages") { SystemSettings.open(.fullDiskAccess) }
@@ -150,7 +148,7 @@ struct SettingsView: View {
             Section {
                 LabeledContent("Accès complet au disque") {
                     HStack {
-                        Text(Access.hasFullDiskAccess ? "Activé" : "Désactivé").foregroundStyle(.secondary)
+                        Text(Access.hasFullDiskAccess ? tr("Activé") : tr("Désactivé")).foregroundStyle(.secondary)
                         Button("Ouvrir les Réglages") { SystemSettings.open(.fullDiskAccess) }
                     }
                 }

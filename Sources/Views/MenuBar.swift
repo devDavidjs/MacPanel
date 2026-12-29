@@ -88,8 +88,8 @@ final class DiskMonitor {
         guard UserDefaults.standard.bool(forKey: Preference.lowDiskAlert),
               alert.shouldNotify(available: volume.available, threshold: Preference.threshold) else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Ton disque est presque plein"
-        content.body = "Il reste \(volume.available.sizeText). Ouvre MacPanel pour libérer de l'espace."
+        content.title = tr("Ton disque est presque plein")
+        content.body = tr("Il reste \(volume.available.sizeText). Ouvre MacPanel pour libérer de l'espace.")
         content.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "low-disk", content: content, trigger: nil))
     }
@@ -168,7 +168,7 @@ struct MenuBarPanel: View {
     }
 
     private var cleanup: String? {
-        model.cleanup.isScanning ? "Analyse…" : model.cleanup.hasScanned ? model.cleanup.safeSize.sizeText : nil
+        model.cleanup.isScanning ? tr("Analyse…") : model.cleanup.hasScanned ? model.cleanup.safeSize.sizeText : nil
     }
 
     private func open(_ section: AppSection?) {
@@ -233,7 +233,7 @@ struct UpdateSettings: View {
                     if let release = updates.release, !updates.isChecking {
                         Button("Télécharger") { NSWorkspace.shared.open(release.download) }
                     } else {
-                        Button("Rechercher") { Task { await updates.check() } }.disabled(updates.isChecking)
+                        Button("Rechercher maintenant") { Task { await updates.check() } }.disabled(updates.isChecking)
                     }
                 }
             }
@@ -279,7 +279,7 @@ struct MenuBarSettings: View {
         Task {
             let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
             alerts = granted
-            if !granted { error = "Autorise les notifications de MacPanel dans les Réglages Système." }
+            if !granted { error = tr("Autorise les notifications de MacPanel dans les Réglages Système.") }
         }
     }
 }

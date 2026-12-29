@@ -58,27 +58,27 @@ struct DeletionGuard: Sendable {
 
     /// `nil` si la suppression est permise, sinon la raison du refus.
     func refusal(for path: String, permanently: Bool = false) -> String? {
-        guard let target = Self.canonical(path) else { return "Chemin invalide" }
-        if Self.isInside(Self.resolved(Bundle.main.bundlePath), target) { return "MacPanel ne peut pas se supprimer lui-même" }
-        if target.split(separator: "/").contains(".git") { return "Historique Git protégé" }
+        guard let target = Self.canonical(path) else { return tr("Chemin invalide") }
+        if Self.isInside(Self.resolved(Bundle.main.bundlePath), target) { return tr("MacPanel ne peut pas se supprimer lui-même") }
+        if target.split(separator: "/").contains(".git") { return tr("Historique Git protégé") }
 
         if Self.relative(target, to: temporary) != nil { return nil }
 
         if Self.relative(target, to: applications) != nil {
-            return permanently ? "Passe obligatoirement par la corbeille" : nil
+            return permanently ? tr("Passe obligatoirement par la corbeille") : nil
         }
-        guard let relative = Self.relative(target, to: home) else { return "Hors de ton dossier personnel" }
+        guard let relative = Self.relative(target, to: home) else { return tr("Hors de ton dossier personnel") }
         let parts = relative.split(separator: "/").map(String.init)
 
         if parts.count == 1, Self.protectedFolders.contains(where: { $0.caseInsensitiveCompare(parts[0]) == .orderedSame }) {
-            return "Dossier essentiel du compte"
+            return tr("Dossier essentiel du compte")
         }
-        if parts.count == 2, parts[0].caseInsensitiveCompare("Library") == .orderedSame { return "Dossier système de la Bibliothèque" }
-        if Self.protectedTrees.contains(where: { Self.isInside(relative, $0) }) { return "Données personnelles protégées" }
+        if parts.count == 2, parts[0].caseInsensitiveCompare("Library") == .orderedSame { return tr("Dossier système de la Bibliothèque") }
+        if Self.protectedTrees.contains(where: { Self.isInside(relative, $0) }) { return tr("Données personnelles protégées") }
 
         if permanently {
             let regenerable = Self.regenerableTrees.contains { Self.isInside(relative, $0) && relative.lowercased() != ".expo" }
-            guard regenerable || ProjectScanner.isArtifact(target) else { return "Passe obligatoirement par la corbeille" }
+            guard regenerable || ProjectScanner.isArtifact(target) else { return tr("Passe obligatoirement par la corbeille") }
         }
         return nil
     }
@@ -125,7 +125,7 @@ enum Deleter {
         let manager = FileManager.default
         switch item.kind {
         case .simulator(let udid):
-            guard UUID(uuidString: udid) != nil else { return "Identifiant de simulateur invalide" }
+            guard UUID(uuidString: udid) != nil else { return tr("Identifiant de simulateur invalide") }
             let output = await Shell.run("/usr/bin/xcrun", ["simctl", "delete", udid])
             return output.status == 0 ? nil : output.text.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -138,7 +138,7 @@ enum Deleter {
                 if guardian.refusal(for: child, permanently: true) != nil { failed += 1; continue }
                 do { try manager.removeItem(atPath: child) } catch { failed += 1 }
             }
-            return failed == 0 ? nil : "\(failed) élément(s) de la corbeille n'ont pas pu être supprimés"
+            return failed == 0 ? nil : tr("\(failed) éléments de la corbeille n'ont pas pu être supprimés")
 
         case .path:
             if let reason = guardian.refusal(for: item.path, permanently: permanently) { return reason }

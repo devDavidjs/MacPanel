@@ -46,29 +46,29 @@ enum ThreatScanner {
     static func disguise(name: String, header: [UInt8]) -> (level: ThreatLevel, title: String, explanation: String)? {
         let ext = DiskWalker.ext(of: name)
         if name.utf8.contains(0xE2), name.unicodeScalars.contains("\u{202E}") {
-            return (.danger, "Nom de fichier truqué", "Un caractère invisible inverse une partie du nom pour cacher la vraie extension.")
+            return (.danger, tr("Nom de fichier truqué"), tr("Un caractère invisible inverse une partie du nom pour cacher la vraie extension."))
         }
         if programExtensions.contains(ext), name.lowercased().contains(/\.(pdf|docx?|xlsx?|jpe?g|png|mp[34]|mov|txt)\.(app|command|scpt|pkg|terminal|exe|scr|tool)$/) {
-            return (.danger, "Double extension", "Ce fichier se fait passer pour un document, mais c'est un programme.")
+            return (.danger, tr("Double extension"), tr("Ce fichier se fait passer pour un document, mais c'est un programme."))
         }
         guard documentExtensions.contains(ext) else { return nil }
         switch magic(of: header) {
-        case .machO, .script: return (.danger, "Programme déguisé en document", "L'extension annonce un document, mais le contenu est exécutable.")
-        case .windows: return (.warning, "Programme Windows déguisé", "Sans effet sur un Mac, mais ce fichier est probablement malveillant.")
+        case .machO, .script: return (.danger, tr("Programme déguisé en document"), tr("L'extension annonce un document, mais le contenu est exécutable."))
+        case .windows: return (.warning, tr("Programme Windows déguisé"), tr("Sans effet sur un Mac, mais ce fichier est probablement malveillant."))
         case .other: return nil
         }
     }
 
     static func suspiciousCommand(in script: String) -> (level: ThreatLevel, title: String, explanation: String)? {
         let checks: [(Regex<Substring>, ThreatLevel, String, String)] = [
-            (/spctl\s+--(?:master|global)-disable/, .danger, "Script qui désactive Gatekeeper", "Il coupe la protection de macOS contre les apps non vérifiées. Souvent fourni avec des logiciels piratés."),
-            (/(?i)osascript[^\n]*display dialog[^\n]*(?:password|mot de passe|hidden answer)/, .danger, "Fausse demande de mot de passe", "Méthode courante pour voler le mot de passe de la session."),
-            (/dscl\s+\S+\s+-?authonly/, .danger, "Script qui teste ton mot de passe", "Méthode courante des logiciels voleurs de données."),
-            (/login\.keychain-db/, .warning, "Script qui accède au trousseau", "Le trousseau contient tes mots de passe."),
-            (/(?i)base64\s+(?:-d|-D|--decode)[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b/, .danger, "Script qui exécute du code masqué", "Il décode un contenu caché puis le lance."),
-            (/csrutil\s+disable/, .danger, "Script qui désactive la protection système", "Il cherche à couper la protection de l'intégrité du système."),
-            (/(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:\/bin\/)?(?:ba|z)?sh\b/, .warning, "Script qui télécharge et exécute du code", "Courant pour des installeurs légitimes, mais vérifie la source."),
-            (/xattr\s+-(?:d|rd|dr|c|cr|rc)\s/, .warning, "Script qui lève la quarantaine", "Il retire le marquage qui permet à macOS de vérifier un téléchargement."),
+            (/spctl\s+--(?:master|global)-disable/, .danger, tr("Script qui désactive Gatekeeper"), tr("Il coupe la protection de macOS contre les apps non vérifiées. Souvent fourni avec des logiciels piratés.")),
+            (/(?i)osascript[^\n]*display dialog[^\n]*(?:password|mot de passe|hidden answer)/, .danger, tr("Fausse demande de mot de passe"), tr("Méthode courante pour voler le mot de passe de la session.")),
+            (/dscl\s+\S+\s+-?authonly/, .danger, tr("Script qui teste ton mot de passe"), tr("Méthode courante des logiciels voleurs de données.")),
+            (/login\.keychain-db/, .warning, tr("Script qui accède au trousseau"), tr("Le trousseau contient tes mots de passe.")),
+            (/(?i)base64\s+(?:-d|-D|--decode)[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b/, .danger, tr("Script qui exécute du code masqué"), tr("Il décode un contenu caché puis le lance.")),
+            (/csrutil\s+disable/, .danger, tr("Script qui désactive la protection système"), tr("Il cherche à couper la protection de l'intégrité du système.")),
+            (/(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:\/bin\/)?(?:ba|z)?sh\b/, .warning, tr("Script qui télécharge et exécute du code"), tr("Courant pour des installeurs légitimes, mais vérifie la source.")),
+            (/xattr\s+-(?:d|rd|dr|c|cr|rc)\s/, .warning, tr("Script qui lève la quarantaine"), tr("Il retire le marquage qui permet à macOS de vérifier un téléchargement.")),
         ]
         for (pattern, level, title, explanation) in checks where script.contains(pattern) { return (level, title, explanation) }
         return nil
@@ -93,8 +93,8 @@ enum ThreatScanner {
         switch magic(of: header) {
         case .machO:
             guard getxattr(path, "com.apple.quarantine", nil, 0, 0, 0) >= 0, CodeSignature.check(path).status != .trusted else { return nil }
-            return ThreatFinding(level: .warning, title: "Programme téléchargé sans développeur identifié",
-                                 explanation: "Aucune signature ne permet de savoir qui l'a créé.", path: path)
+            return ThreatFinding(level: .warning, title: tr("Programme téléchargé sans développeur identifié"),
+                                 explanation: tr("Aucune signature ne permet de savoir qui l'a créé."), path: path)
         case .windows: return nil
         case .script, .other:
             guard size < 5_000_000,
@@ -158,7 +158,7 @@ enum ThreatScanner {
             let path = home + "/" + name
             guard let text = try? String(contentsOfFile: path, encoding: .utf8), let found = suspiciousCommand(in: text) else { return nil }
             return ThreatFinding(level: found.level, title: found.title,
-                                 explanation: "Exécuté à chaque ouverture du Terminal. " + found.explanation, path: path)
+                                 explanation: tr("Exécuté à chaque ouverture du Terminal. ") + found.explanation, path: path)
         }
     }
 
@@ -168,10 +168,10 @@ enum ThreatScanner {
         let signature = CodeSignature.check(path, includingResources: !identifier.hasPrefix("com.apple."))
         switch signature.status {
         case .trusted: return nil
-        case .revoked: return .init(level: .danger, title: "Certificat révoqué par Apple", explanation: "Apple a retiré sa confiance au développeur de cette app. Supprime-la.", path: path)
-        case .unsigned: return .init(level: .warning, title: "App non signée", explanation: "Impossible de savoir qui l'a créée ni si elle a été modifiée.", path: path)
-        case .adHoc: return .init(level: .warning, title: "Développeur non identifié", explanation: "App signée localement, sans certificat Apple. Normal si tu l'as compilée toi-même.", path: path)
-        case .altered: return .init(level: .warning, title: "App modifiée depuis sa signature", explanation: "Peut venir d'une mise à jour incomplète. Réinstalle-la depuis le site officiel.", path: path)
+        case .revoked: return .init(level: .danger, title: tr("Certificat révoqué par Apple"), explanation: tr("Apple a retiré sa confiance au développeur de cette app. Supprime-la."), path: path)
+        case .unsigned: return .init(level: .warning, title: tr("App non signée"), explanation: tr("Impossible de savoir qui l'a créée ni si elle a été modifiée."), path: path)
+        case .adHoc: return .init(level: .warning, title: tr("Développeur non identifié"), explanation: tr("App signée localement, sans certificat Apple. Normal si tu l'as compilée toi-même."), path: path)
+        case .altered: return .init(level: .warning, title: tr("App modifiée depuis sa signature"), explanation: tr("Peut venir d'une mise à jour incomplète. Réinstalle-la depuis le site officiel."), path: path)
         }
     }
 }
@@ -205,7 +205,8 @@ struct CodeSignature: Sendable {
 // MARK: Protections de macOS
 
 struct Protection: Sendable, Identifiable {
-    var id: String { name }
+    enum ID: Sendable { case gatekeeper, integrity, fileVault, firewall }
+    let id: ID
     let name: String
     let detail: String
     /// `nil` quand l'état n'a pas pu être lu.
@@ -220,10 +221,10 @@ enum Protections {
         async let firewall = Shell.run("/usr/libexec/ApplicationFirewall/socketfilterfw", ["--getglobalstate"])
         func state(_ text: String, on: String, off: String) -> Bool? { text.contains(on) ? true : text.contains(off) ? false : nil }
         return await [
-            Protection(name: "Gatekeeper", detail: "Bloque les apps non vérifiées", isOn: state(gatekeeper.text, on: "assessments enabled", off: "assessments disabled")),
-            Protection(name: "Intégrité du système", detail: "Protège les fichiers de macOS", isOn: state(integrity.text, on: "status: enabled", off: "status: disabled")),
-            Protection(name: "FileVault", detail: "Chiffre ton disque", isOn: state(vault.text, on: "FileVault is On", off: "FileVault is Off")),
-            Protection(name: "Coupe-feu", detail: "Filtre les connexions entrantes", isOn: state(firewall.text, on: "enabled", off: "disabled")),
+            Protection(id: .gatekeeper, name: "Gatekeeper", detail: tr("Bloque les apps non vérifiées"), isOn: state(gatekeeper.text, on: "assessments enabled", off: "assessments disabled")),
+            Protection(id: .integrity, name: tr("Intégrité du système"), detail: tr("Protège les fichiers de macOS"), isOn: state(integrity.text, on: "status: enabled", off: "status: disabled")),
+            Protection(id: .fileVault, name: "FileVault", detail: tr("Chiffre ton disque"), isOn: state(vault.text, on: "FileVault is On", off: "FileVault is Off")),
+            Protection(id: .firewall, name: tr("Coupe-feu"), detail: tr("Filtre les connexions entrantes"), isOn: state(firewall.text, on: "enabled", off: "disabled")),
         ]
     }
 }
@@ -249,7 +250,7 @@ enum ClamAV {
     static func parse(_ line: String) -> ThreatFinding? {
         guard line.hasSuffix(" FOUND"), let colon = line.range(of: ": ", options: .backwards) else { return nil }
         let signature = line[colon.upperBound...].dropLast(6)
-        return ThreatFinding(level: .danger, title: "Fichier infecté", explanation: "Signature ClamAV : \(signature)", path: String(line[..<colon.lowerBound]))
+        return ThreatFinding(level: .danger, title: tr("Fichier infecté"), explanation: tr("Signature ClamAV : \(signature)"), path: String(line[..<colon.lowerBound]))
     }
 
     /// Met à jour les signatures. Une panne de réseau n'empêche pas d'utiliser la base déjà présente.
@@ -258,7 +259,7 @@ enum ClamAV {
         _ = await Shell.run(executable.parentPath.appendingPath("freshclam"), ["--quiet"], timeout: 600)
         let files = FileManager.default.children(of: prefix.appendingPath("var/lib/clamav"))
         let hasDatabase = files.contains { $0.hasSuffix(".cvd") || $0.hasSuffix(".cld") }
-        return hasDatabase ? nil : "La base de virus est absente. Lance « freshclam » dans le Terminal, puis réessaie."
+        return hasDatabase ? nil : tr("La base de virus est absente. Lance « freshclam » dans le Terminal, puis réessaie.")
     }
 
     /// Liste les fichiers nous-mêmes : ClamAV ouvrirait aussi les fichiers iCloud non téléchargés, ce qui les téléchargerait.
@@ -304,7 +305,7 @@ enum ClamAV {
                         if status == 0 || status == 1 || (status == 2 && scanned > 0) {
                             continuation.yield(.finished(scanned: scanned, unreadable: max(unreadable, files.count - scanned)))
                         } else {
-                            continuation.yield(.failed(lastMessage.isEmpty ? "ClamAV s'est arrêté (code \(status))" : lastMessage))
+                            continuation.yield(.failed(lastMessage.isEmpty ? tr("ClamAV s'est arrêté (code \(status))") : lastMessage))
                         }
                     }
                 }

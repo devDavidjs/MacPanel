@@ -34,7 +34,7 @@ struct FloatingBar<Content: View>: View {
 struct SelectionBar<Extra: View>: View {
     let count: Int
     let bytes: Int64
-    var action = "Supprimer…"
+    var action = tr("Supprimer…")
     let onDelete: () -> Void
     @ViewBuilder var extra: Extra
     @Environment(AppModel.self) private var model
@@ -42,8 +42,8 @@ struct SelectionBar<Extra: View>: View {
     var body: some View {
         FloatingBar {
             VStack(alignment: .leading, spacing: 1) {
-                Text(count == 0 ? "Aucune sélection" : bytes.sizeText).font(.headline).monospacedDigit()
-                if count > 0 { Text(count.plural("élément sélectionné", "éléments sélectionnés")).font(.caption).foregroundStyle(.secondary) }
+                Text(count == 0 ? tr("Aucune sélection") : bytes.sizeText).font(.headline).monospacedDigit()
+                if count > 0 { Text(tr("\(count) éléments sélectionnés")).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             extra
@@ -204,7 +204,7 @@ struct DeletionSheet: View {
                 IconTile(symbol: "trash.fill", color: .red, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(request.title).font(.title3.bold())
-                    Text("\(request.items.count.plural("élément", "éléments")) · \(request.bytes.sizeText)").foregroundStyle(.secondary)
+                    Text("\(tr("\(request.items.count) éléments")) · \(request.bytes.sizeText)").foregroundStyle(.secondary)
                 }
             }
             List(request.items.sorted { $0.size > $1.size }, id: \.path) { item in
@@ -221,16 +221,16 @@ struct DeletionSheet: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 if allIrreversible {
-                    note("exclamationmark.triangle.fill", "Cette suppression est définitive.")
+                    note("exclamationmark.triangle.fill", tr("Cette suppression est définitive."))
                 } else {
                     note("trash", request.allowsPermanent
-                        ? "La corbeille permet de revenir en arrière, mais l'espace n'est récupéré qu'une fois vidée."
-                        : "Tu pourras récupérer ces éléments dans la corbeille.")
+                        ? tr("La corbeille permet de revenir en arrière, mais l'espace n'est récupéré qu'une fois vidée.")
+                        : tr("Tu pourras récupérer ces éléments dans la corbeille."))
                     if request.irreversibleCount > 0 {
-                        note("exclamationmark.triangle.fill", "\(request.irreversibleCount.plural("élément sera supprimé", "éléments seront supprimés")) définitivement dans tous les cas (simulateurs, Docker, corbeille).")
+                        note("exclamationmark.triangle.fill", tr("\(request.irreversibleCount) éléments seront supprimés définitivement dans tous les cas (simulateurs, Docker, corbeille)."))
                     }
                     if request.allowsPermanent, trashOnlyCount > 0 {
-                        note("info.circle", "\(trashOnlyCount.plural("élément passera", "éléments passeront")) par la corbeille dans tous les cas, par sécurité.")
+                        note("info.circle", tr("\(trashOnlyCount) éléments passeront par la corbeille dans tous les cas, par sécurité."))
                     }
                 }
             }
