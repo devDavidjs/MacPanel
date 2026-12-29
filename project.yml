@@ -1,0 +1,60 @@
+name: MacPanel
+options:
+  bundleIdPrefix: fr.mymacpanel
+  deploymentTarget:
+    macOS: "26.0"
+  developmentLanguage: fr
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_HARDENED_RUNTIME: YES
+    # Pas de sandbox : l'app doit pouvoir lire et nettoyer le dossier de départ.
+    ENABLE_APP_SANDBOX: NO
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+targets:
+  MacPanel:
+    type: application
+    platform: macOS
+    sources: [Sources, Resources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.mymacpanel.MacPanel
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: MacPanel
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations: [fr]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSDesktopFolderUsageDescription: MacPanel mesure et analyse les fichiers de ton Bureau.
+        NSDocumentsFolderUsageDescription: MacPanel mesure et analyse les fichiers de tes Documents.
+        NSDownloadsFolderUsageDescription: MacPanel mesure et analyse les fichiers de tes Téléchargements.
+  MacPanelTests:
+    type: bundle.unit-test
+    platform: macOS
+    # Le moteur est compilé directement dans les tests : pas besoin de lancer l'app.
+    sources: [Tests, Sources/Core]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: fr.mymacpanel.MacPanelTests
+schemes:
+  MacPanel:
+    build:
+      targets:
+        MacPanel: all
+    run: { config: Debug }
+  # Schéma à part : les tests se compilent sans attendre l'app.
+  MacPanelTests:
+    build:
+      targets:
+        MacPanelTests: [test]
+    test:
+      targets: [MacPanelTests]

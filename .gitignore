@@ -1,0 +1,5 @@
+build/
+dist/
+MacPanel.xcodeproj/
+Resources/Info.plist
+.DS_Store
